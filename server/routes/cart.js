@@ -1,0 +1,107 @@
+const express = require('express');
+const authMiddleware = require('../middleware/auth');
+const router = express.Router();
+
+// Mock cart storage: { userId: [{ productId, quantity, price }] }
+let carts = {};
+
+// GET CART
+router.get('/', authMiddleware, (req, res) => {
+  try {
+    const userId = req.userId;
+    const cart = carts[userId] || [];
+    res.json({ items: cart });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ADD TO CART
+router.post('/', authMiddleware, (req, res) => {
+  try {
+    const { productId, quantity } = req.body;
+    const userId = req.userId;
+
+    if (!productId || !quantity) {
+      return res.status(400).json({ error: 'ProductId and quantity required' });
+    }
+
+    if (!carts[userId]) {
+      carts[userId] = [];
+    }
+
+    const existingItem = carts[userId].find(item => item.productId == productId);
+    if (existingItem) {
+      existingItem.quantity += parseInt(quantity);
+    } else {
+      carts[userId].push({
+        productId: parseInt(productId),
+        quantity: parseInt(quantity),
+        addedAt: new Date()
+      });
+    }
+
+    res.json({ items: carts[userId], message: 'Item added to cart' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// UPDATE CART ITEM
+router.put('/:productId', authMiddleware, (req, res) => {
+  try {
+    const { quantity } = req.body;
+    const userId = req.userId;
+    const productId = req.params.productId;
+
+    if (!carts[userId]) {
+      return res.status(404).json({ error: 'Cart not found' });
+    }
+
+    const item = carts[userId].find(item => item.productId == productId);
+    if (!item) {
+      return res.status(404).json({ error: 'Item not in cart' });
+    }
+
+    if (quantity <= 0) {
+      carts[userId] = carts[userId].filter(item => item.productId != productId);
+    } else {
+      item.quantity = parseInt(quantity);
+    }
+
+    res.json({ items: carts[userId], message: 'Cart updated' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// REMOVE FROM CART
+router.delete('/:productId', authMiddleware, (req, res) => {
+  try {
+    const userId = req.userId;
+    const productId = req.params.productId;
+
+    if (!carts[userId]) {
+      return res.status(404).json({ error: 'Cart not found' });
+    }
+
+    carts[userId] = carts[userId].filter(item => item.productId != productId);
+    res.json({ items: carts[userId], message: 'Item removed from cart' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// CLEAR CART
+router.delete('/', authMiddleware, (req, res) => {
+  try {
+    const userId = req.userId;
+    carts[userId] = [];
+    res.json({ items: [], message: 'Cart cleared' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+module.exports = router;
+module.exports.carts = carts;
