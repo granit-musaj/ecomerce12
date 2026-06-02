@@ -23,7 +23,7 @@ router.post('/', authMiddleware, (req, res) => {
     const userId = req.userId;
 
     if (!productId || !quantity) {
-      return res.status(400).json({ error: 'ProductId and quantity required' });
+      return res.status(400).json({ error: 'Produkti dhe sasia janë të detyrueshme' });
     }
 
     if (!carts[userId]) {
@@ -41,7 +41,7 @@ router.post('/', authMiddleware, (req, res) => {
       });
     }
 
-    res.json({ items: carts[userId], message: 'Item added to cart' });
+    res.json({ items: carts[userId], message: 'Artikulli u shtua në shportë' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -55,12 +55,12 @@ router.put('/:productId', authMiddleware, (req, res) => {
     const productId = req.params.productId;
 
     if (!carts[userId]) {
-      return res.status(404).json({ error: 'Cart not found' });
+      return res.status(404).json({ error: 'Shporta nuk u gjet' });
     }
 
     const item = carts[userId].find(item => item.productId == productId);
     if (!item) {
-      return res.status(404).json({ error: 'Item not in cart' });
+      return res.status(404).json({ error: 'Artikulli nuk është në shportë' });
     }
 
     if (quantity <= 0) {
@@ -69,7 +69,7 @@ router.put('/:productId', authMiddleware, (req, res) => {
       item.quantity = parseInt(quantity);
     }
 
-    res.json({ items: carts[userId], message: 'Cart updated' });
+    res.json({ items: carts[userId], message: 'Shporta u përditësua' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -82,11 +82,11 @@ router.delete('/:productId', authMiddleware, (req, res) => {
     const productId = req.params.productId;
 
     if (!carts[userId]) {
-      return res.status(404).json({ error: 'Cart not found' });
+      return res.status(404).json({ error: 'Shporta nuk u gjet' });
     }
 
     carts[userId] = carts[userId].filter(item => item.productId != productId);
-    res.json({ items: carts[userId], message: 'Item removed from cart' });
+    res.json({ items: carts[userId], message: 'Artikulli u hoq nga shporta' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -97,7 +97,7 @@ router.delete('/', authMiddleware, (req, res) => {
   try {
     const userId = req.userId;
     carts[userId] = [];
-    res.json({ items: [], message: 'Cart cleared' });
+    res.json({ items: [], message: 'Shporta u zbraz' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

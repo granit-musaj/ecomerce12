@@ -1,6 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
+import { sq } from '../constants/sq';
 
 export function CartItem({ item }) {
   const { updateItemQuantity, removeFromCart } = useCart();
@@ -25,7 +25,7 @@ export function CartItem({ item }) {
       />
       <div className="flex-1 min-w-0">
         <h3 className="font-bold text-slate-900 truncate">{item.product.name}</h3>
-        <p className="text-slate-500 text-sm mt-0.5">${item.product.price} each</p>
+        <p className="text-slate-500 text-sm mt-0.5">${item.product.price} {sq.common.each}</p>
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <select
             value={item.quantity}
@@ -40,7 +40,7 @@ export function CartItem({ item }) {
             onClick={() => removeFromCart(item.productId)}
             className="btn-danger text-sm py-2"
           >
-            Remove
+            {sq.common.remove}
           </button>
         </div>
       </div>

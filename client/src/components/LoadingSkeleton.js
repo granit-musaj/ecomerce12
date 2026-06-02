@@ -15,7 +15,7 @@ export function ProductGridSkeleton({ count = 6 }) {
   );
 }
 
-export function PageLoader({ text = 'Loading...' }) {
+export function PageLoader({ text = 'Duke u ngarkuar...' }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4 animate-fade-in">
       <div className="h-10 w-10 rounded-full border-4 border-brand-200 border-t-brand-600 animate-spin" />

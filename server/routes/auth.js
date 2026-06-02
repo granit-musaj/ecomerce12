@@ -15,20 +15,20 @@ router.post('/register', async (req, res) => {
     const { name, email, password, confirmPassword } = req.body;
 
     if (!name || !email || !password || !confirmPassword) {
-      return res.status(400).json({ error: 'All fields required' });
+      return res.status(400).json({ error: 'Të gjitha fushat janë të detyrueshme' });
     }
 
     if (password !== confirmPassword) {
-      return res.status(400).json({ error: 'Passwords do not match' });
+      return res.status(400).json({ error: 'Fjalëkalimet nuk përputhen' });
     }
 
     if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+      return res.status(400).json({ error: 'Fjalëkalimi duhet të ketë të paktën 6 karaktere' });
     }
 
     const userExists = users.find(u => u.email === email);
     if (userExists) {
-      return res.status(400).json({ error: 'Email already registered' });
+      return res.status(400).json({ error: 'Email-i është tashmë i regjistruar' });
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -51,7 +51,7 @@ router.post('/register', async (req, res) => {
     );
 
     res.status(201).json({
-      message: 'User registered successfully',
+      message: 'Përdoruesi u regjistrua me sukses',
       token,
       user: { id: newUser.id, name: newUser.name, email: newUser.email }
     });
@@ -66,17 +66,17 @@ router.post('/login', async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password required' });
+      return res.status(400).json({ error: 'Email dhe fjalëkalimi janë të detyrueshëm' });
     }
 
     const user = users.find(u => u.email === email);
     if (!user) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return res.status(401).json({ error: 'Kredencialet janë të pasakta' });
     }
 
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return res.status(401).json({ error: 'Kredencialet janë të pasakta' });
     }
 
     const token = jwt.sign(
@@ -86,7 +86,7 @@ router.post('/login', async (req, res) => {
     );
 
     res.json({
-      message: 'Login successful',
+      message: 'Hyrja u krye me sukses',
       token,
       user: { id: user.id, name: user.name, email: user.email }
     });
@@ -99,7 +99,7 @@ router.post('/login', async (req, res) => {
 router.get('/me', authMiddleware, (req, res) => {
   const user = users.find(u => u.id == req.userId);
   if (!user) {
-    return res.status(404).json({ error: 'User not found' });
+    return res.status(404).json({ error: 'Përdoruesi nuk u gjet' });
   }
   res.json({
     user: { id: user.id, name: user.name, email: user.email }

@@ -1,0 +1,14 @@
+{
+  "buildCommand": "npm install --prefix server && npm install --prefix api && npm install --prefix client && cd client && CI=false REACT_APP_API_URL=/api npm run build",
+  "outputDirectory": "client/build",
+  "installCommand": "npm install --prefix server && npm install --prefix api && npm install --prefix client",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "server/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

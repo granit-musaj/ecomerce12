@@ -6,6 +6,23 @@ const router = express.Router();
 let orders = [];
 let orderIdCounter = 1;
 
+const VALID_PAYMENT_METHODS = [
+  'credit-card',
+  'paypal',
+  'bank-transfer',
+  'cash-on-delivery',
+];
+
+function resolveOrderAfterPayment(paymentMethod) {
+  const isCashOnDelivery = paymentMethod === 'cash-on-delivery';
+  return {
+    paymentStatus: isCashOnDelivery ? 'pending' : 'paid',
+    status: 'at_post',
+    paidAt: isCashOnDelivery ? null : new Date(),
+    sentToPostAt: new Date(),
+  };
+}
+
 // CREATE ORDER
 router.post('/', authMiddleware, (req, res) => {
   try {
@@ -13,11 +30,15 @@ router.post('/', authMiddleware, (req, res) => {
     const userId = req.userId;
 
     if (!items || items.length === 0) {
-      return res.status(400).json({ error: 'Cart is empty' });
+      return res.status(400).json({ error: 'Shporta është bosh' });
     }
 
     if (!shippingAddress || !paymentMethod) {
-      return res.status(400).json({ error: 'Shipping address and payment method required' });
+      return res.status(400).json({ error: 'Adresa e dërgesës dhe mënyra e pagesës janë të detyrueshme' });
+    }
+
+    if (!VALID_PAYMENT_METHODS.includes(paymentMethod)) {
+      return res.status(400).json({ error: 'Mënyra e pagesës nuk është e vlefshme' });
     }
 
     let totalAmount = 0;
@@ -25,15 +46,17 @@ router.post('/', authMiddleware, (req, res) => {
       totalAmount += item.price * item.quantity;
     });
 
+    const paymentState = resolveOrderAfterPayment(paymentMethod);
+
     const newOrder = {
       id: orderIdCounter++,
       userId,
       items,
       totalAmount,
-      status: 'pending',
       shippingAddress,
       paymentMethod,
-      createdAt: new Date()
+      ...paymentState,
+      createdAt: new Date(),
     };
 
     orders.push(newOrder);
@@ -43,9 +66,15 @@ router.post('/', authMiddleware, (req, res) => {
       carts[userId] = [];
     }
 
+    const paymentNote =
+      paymentMethod === 'cash-on-delivery'
+        ? 'Porosia u dërgua tek posta. Pagesa me para në dorë kur merrni paketën.'
+        : 'Pagesa u konfirmua. Porosia u dërgua automatikisht tek posta.';
+
     res.status(201).json({
-      message: 'Order created successfully',
-      order: newOrder
+      message: 'Porosia u krijua me sukses',
+      order: newOrder,
+      paymentNote,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -69,11 +98,11 @@ router.get('/:orderId', authMiddleware, (req, res) => {
     const order = orders.find(o => o.id == req.params.orderId);
 
     if (!order) {
-      return res.status(404).json({ error: 'Order not found' });
+      return res.status(404).json({ error: 'Porosia nuk u gjet' });
     }
 
     if (order.userId != req.userId) {
-      return res.status(403).json({ error: 'Access denied' });
+      return res.status(403).json({ error: 'Qasja u refuzua' });
     }
 
     res.json(order);
@@ -86,19 +115,19 @@ router.get('/:orderId', authMiddleware, (req, res) => {
 router.put('/:orderId/status', authMiddleware, (req, res) => {
   try {
     const { status } = req.body;
-    const validStatuses = ['pending', 'shipped', 'delivered', 'cancelled'];
+    const validStatuses = ['at_post', 'pending', 'shipped', 'delivered', 'cancelled'];
 
     if (!validStatuses.includes(status)) {
-      return res.status(400).json({ error: 'Invalid status' });
+      return res.status(400).json({ error: 'Statusi nuk është i vlefshëm' });
     }
 
     const order = orders.find(o => o.id == req.params.orderId);
     if (!order) {
-      return res.status(404).json({ error: 'Order not found' });
+      return res.status(404).json({ error: 'Porosia nuk u gjet' });
     }
 
     order.status = status;
-    res.json({ message: 'Order status updated', order });
+    res.json({ message: 'Statusi i porosisë u përditësua', order });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

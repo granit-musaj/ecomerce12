@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MAIN_CATEGORIES, categoryQuery } from '../constants/categories';
 
 export function Footer() {
   return (
@@ -7,43 +8,86 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div className="sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-2 mb-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-bold">E</span>
-              <span className="text-xl font-bold">E-Shop</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-bold">
+                G
+              </span>
+              <span className="text-xl font-bold">G-shop</span>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed max-w-xs">
-              Your trusted online shopping destination. Quality products, fast delivery, secure checkout.
+              Destinacioni juaj i besuar për blerje online. Produkte cilësore, dorëzim i shpejtë, pagesë e
+              sigurt.
             </p>
           </div>
           <div>
-            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-300">Shop</h3>
+            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-300">Kategoritë</h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li><Link to="/products" className="hover:text-white transition-colors">All Products</Link></li>
-              <li><Link to="/products?category=Electronics" className="hover:text-white transition-colors">Electronics</Link></li>
-              <li><Link to="/products?category=Clothing" className="hover:text-white transition-colors">Clothing</Link></li>
-              <li><Link to="/products?category=Books" className="hover:text-white transition-colors">Books</Link></li>
+              <li>
+                <Link to="/products" className="hover:text-white transition-colors">
+                  Të gjitha produktet
+                </Link>
+              </li>
+              {MAIN_CATEGORIES.map(({ name }) => (
+                <li key={name}>
+                  <Link
+                    to={`/products?category=${categoryQuery(name)}`}
+                    className="hover:text-white transition-colors"
+                  >
+                    {name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
           <div>
-            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-300">Account</h3>
+            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-300">Llogaria</h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li><Link to="/login" className="hover:text-white transition-colors">Login</Link></li>
-              <li><Link to="/register" className="hover:text-white transition-colors">Register</Link></li>
-              <li><Link to="/cart" className="hover:text-white transition-colors">Cart</Link></li>
-              <li><Link to="/orders" className="hover:text-white transition-colors">Orders</Link></li>
+              <li>
+                <Link to="/login" className="hover:text-white transition-colors">
+                  Hyrje
+                </Link>
+              </li>
+              <li>
+                <Link to="/register" className="hover:text-white transition-colors">
+                  Regjistrim
+                </Link>
+              </li>
+              <li>
+                <Link to="/cart" className="hover:text-white transition-colors">
+                  Shporta
+                </Link>
+              </li>
+              <li>
+                <Link to="/wishlist" className="hover:text-white transition-colors">
+                  Favorites
+                </Link>
+              </li>
+              <li>
+                <Link to="/orders" className="hover:text-white transition-colors">
+                  Porositë
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
-            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-300">Contact</h3>
+            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-slate-300">Kontakt</h3>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>info@eshop.com</li>
-              <li>+355 69 123 4567</li>
-              <li>Tirana, Albania</li>
+              <li>
+                <a href="mailto:granit.musaj03@gmail.com" className="hover:text-white transition-colors">
+                  granit.musaj03@gmail.com
+                </a>
+              </li>
+              <li>
+                <a href="tel:+38348881773" className="hover:text-white transition-colors">
+                  048-881-773
+                </a>
+              </li>
+              <li>Kline, Kosovo</li>
+              <li className="pt-2 flex gap-2">
+                <a href="https://wa.me/38348881773" target="_blank" rel="noreferrer" className="badge bg-green-600 text-white">WhatsApp</a>
+                <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" className="badge bg-blue-600 text-white">Facebook</a>
+              </li>
             </ul>
           </div>
-        </div>
-        <div className="border-t border-slate-800 mt-10 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-slate-500">
-          <p>&copy; {new Date().getFullYear()} E-Shop. All rights reserved.</p>
-          <p>Built with React & Node.js</p>
         </div>
       </div>
     </footer>

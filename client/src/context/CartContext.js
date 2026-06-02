@@ -1,7 +1,27 @@
-import React, { createContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useState, useCallback, useEffect, useMemo } from 'react';
 import { cartAPI, productsAPI } from '../api';
 
 export const CartContext = createContext();
+
+const GUEST_CART_KEY = 'guest_cart_v1';
+
+function loadGuestCart() {
+  try {
+    const raw = localStorage.getItem(GUEST_CART_KEY);
+    const parsed = JSON.parse(raw || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveGuestCart(items) {
+  localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
+}
+
+export function getCartQuantity(items) {
+  return items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+}
 
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState([]);
@@ -11,8 +31,31 @@ export function CartProvider({ children }) {
   const fetchCart = useCallback(async () => {
     const token = localStorage.getItem('token');
     if (!token) {
-      setCartItems([]);
-      setInitialized(true);
+      // Guest cart (localStorage)
+      try {
+        setLoading(true);
+        const guestItems = loadGuestCart(); // [{productId, quantity}]
+        if (guestItems.length === 0) {
+          setCartItems([]);
+          return;
+        }
+
+        const itemsWithDetails = await Promise.all(
+          guestItems.map(async (item) => {
+            try {
+              const productResponse = await productsAPI.getById(item.productId);
+              return { ...item, product: productResponse.data };
+            } catch {
+              return null;
+            }
+          })
+        );
+
+        setCartItems(itemsWithDetails.filter(Boolean));
+      } finally {
+        setLoading(false);
+        setInitialized(true);
+      }
       return;
     }
 
@@ -52,16 +95,54 @@ export function CartProvider({ children }) {
   }, [fetchCart]);
 
   const addToCart = useCallback(async (productId, quantity = 1) => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      // Guest add: increment local quantity each click
+      const current = loadGuestCart();
+      const existing = current.find((i) => i.productId === productId);
+      const next = existing
+        ? current.map((i) =>
+          i.productId === productId ? { ...i, quantity: i.quantity + quantity } : i
+        )
+        : [...current, { productId, quantity }];
+      saveGuestCart(next);
+      await fetchCart();
+      return;
+    }
+
+    setCartItems((prev) => {
+      const existing = prev.find((item) => item.productId === productId);
+      if (existing) {
+        return prev.map((item) =>
+          item.productId === productId
+            ? { ...item, quantity: item.quantity + quantity }
+            : item
+        );
+      }
+      return prev;
+    });
+
     try {
       await cartAPI.addItem(productId, quantity);
       await fetchCart();
     } catch (err) {
+      await fetchCart();
       console.error(err);
       throw err;
     }
   }, [fetchCart]);
 
   const updateItemQuantity = useCallback(async (productId, quantity) => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      const current = loadGuestCart();
+      const next = current
+        .map((i) => (i.productId === productId ? { ...i, quantity } : i))
+        .filter((i) => i.quantity > 0);
+      saveGuestCart(next);
+      await fetchCart();
+      return;
+    }
     try {
       await cartAPI.updateItem(productId, quantity);
       await fetchCart();
@@ -71,6 +152,14 @@ export function CartProvider({ children }) {
   }, [fetchCart]);
 
   const removeFromCart = useCallback(async (productId) => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      const current = loadGuestCart();
+      const next = current.filter((i) => i.productId !== productId);
+      saveGuestCart(next);
+      await fetchCart();
+      return;
+    }
     try {
       await cartAPI.removeItem(productId);
       await fetchCart();
@@ -80,6 +169,12 @@ export function CartProvider({ children }) {
   }, [fetchCart]);
 
   const clearCart = useCallback(async () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      saveGuestCart([]);
+      setCartItems([]);
+      return;
+    }
     try {
       await cartAPI.clearCart();
       setCartItems([]);
@@ -88,10 +183,13 @@ export function CartProvider({ children }) {
     }
   }, []);
 
+  const cartCount = useMemo(() => getCartQuantity(cartItems), [cartItems]);
+
   return (
     <CartContext.Provider
       value={{
         cartItems,
+        cartCount,
         addToCart,
         updateItemQuantity,
         removeFromCart,

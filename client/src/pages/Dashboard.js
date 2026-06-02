@@ -5,9 +5,11 @@ import { useCart } from '../hooks/useCart';
 import { ordersAPI, productsAPI } from '../api';
 import { ProductCard } from '../components/ProductCard';
 import { ShopLayout } from '../components/ShopLayout';
-import { Footer } from '../components/Footer';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { PageLoader } from '../components/LoadingSkeleton';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_STYLES } from '../constants/orders';
+import { Footer } from '../components/Footer';
+import { sq } from '../constants/sq';
 
 function StatCard({ icon, label, value, sub, color, to }) {
   const content = (
@@ -27,7 +29,7 @@ function StatCard({ icon, label, value, sub, color, to }) {
 
 export function Dashboard() {
   const { user } = useAuth();
-  const { cartItems } = useCart();
+  const { cartItems, cartCount } = useCart();
   const [orders, setOrders] = useState([]);
   const [featured, setFeatured] = useState([]);
   const [totalProducts, setTotalProducts] = useState(0);
@@ -59,17 +61,10 @@ export function Dashboard() {
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
   const recentOrders = orders.slice(0, 4);
 
-  const statusStyles = {
-    pending: 'badge bg-amber-100 text-amber-700',
-    shipped: 'badge bg-blue-100 text-blue-700',
-    delivered: 'badge bg-emerald-100 text-emerald-700',
-    cancelled: 'badge bg-red-100 text-red-700',
-  };
-
   if (loading) {
     return (
       <ProtectedRoute>
-        <PageLoader text="Loading dashboard..." />
+        <PageLoader text={sq.dashboard.loading} />
       </ProtectedRoute>
     );
   }
@@ -78,48 +73,53 @@ export function Dashboard() {
     <ProtectedRoute>
       <div className="animate-fade-in">
         <ShopLayout
-          title={`Welcome back, ${user?.name?.split(' ')[0] || 'Shopper'}! 👋`}
-          subtitle="Here's what's happening with your store today"
+          title={sq.dashboard.welcome(user?.name?.split(' ')[0] || 'Blerës')}
+          subtitle={sq.dashboard.subtitle}
           stats={[
-            { label: 'Products', value: totalProducts, color: 'bg-brand-500' },
-            { label: 'Cart', value: validCartItems.length, color: 'bg-emerald-500' },
-            { label: 'Orders', value: orders.length, color: 'bg-amber-500' },
+            { label: sq.nav.products, value: totalProducts, color: 'bg-brand-500' },
+            { label: sq.nav.cart, value: cartCount, color: 'bg-emerald-500' },
+            { label: sq.nav.orders, value: orders.length, color: 'bg-amber-500' },
           ]}
         >
           {/* Stats grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <StatCard icon="🛒" label="Cart Items" value={validCartItems.length} sub={`$${cartTotal.toFixed(2)} total`} color="border-l-emerald-500" to="/cart" />
-            <StatCard icon="📦" label="Total Orders" value={orders.length} sub={`${pendingOrders} pending`} color="border-l-brand-500" to="/orders" />
-            <StatCard icon="💰" label="Total Spent" value={`$${totalSpent.toFixed(2)}`} sub="Lifetime value" color="border-l-violet-500" />
-            <StatCard icon="🏷️" label="Catalog" value={totalProducts} sub="Available products" color="border-l-amber-500" to="/products" />
+            <StatCard icon="🛒" label={sq.dashboard.cartItems} value={cartCount} sub={`$${cartTotal.toFixed(2)} ${sq.common.total.toLowerCase()}`} color="border-l-emerald-500" to="/cart" />
+            <StatCard icon="📦" label={sq.dashboard.totalOrders} value={orders.length} sub={sq.dashboard.pending(pendingOrders)} color="border-l-brand-500" to="/orders" />
+            <StatCard icon="💰" label={sq.dashboard.totalSpent} value={`$${totalSpent.toFixed(2)}`} sub={sq.dashboard.lifetime} color="border-l-violet-500" />
+            <StatCard icon="🏷️" label={sq.dashboard.catalog} value={totalProducts} sub={sq.dashboard.availableProducts} color="border-l-amber-500" to="/products" />
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             {/* Recent orders */}
             <div className="xl:col-span-2 card p-6">
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-lg font-bold text-slate-900">Recent Orders</h2>
-                <Link to="/orders" className="text-sm font-semibold text-brand-600 hover:text-brand-700">View all →</Link>
+                <h2 className="text-lg font-bold text-slate-900">{sq.dashboard.recentOrders}</h2>
+                <Link to="/orders" className="text-sm font-semibold text-brand-600 hover:text-brand-700">{sq.common.viewAll}</Link>
               </div>
               {recentOrders.length === 0 ? (
                 <div className="text-center py-10 rounded-xl bg-slate-50">
                   <span className="text-4xl">📭</span>
-                  <p className="text-slate-500 mt-3 text-sm">No orders yet</p>
-                  <Link to="/products" className="btn-primary text-sm mt-4 inline-flex">Start Shopping</Link>
+                  <p className="text-slate-500 mt-3 text-sm">{sq.dashboard.noOrders}</p>
+                  <Link to="/products" className="btn-primary text-sm mt-4 inline-flex">{sq.common.startShopping}</Link>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {recentOrders.map(order => (
                     <div key={order.id} className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors">
                       <div>
-                        <p className="font-bold text-slate-900">Order #{order.id}</p>
+                        <p className="font-bold text-slate-900">{sq.dashboard.orderNum(order.id)}</p>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {new Date(order.createdAt).toLocaleDateString()} · {order.items.length} items
+                          {sq.dashboard.orderMeta(
+                            new Date(order.createdAt).toLocaleDateString('sq-AL'),
+                            order.items.length
+                          )}
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="font-bold text-brand-600">${order.totalAmount.toFixed(2)}</p>
-                        <span className={statusStyles[order.status] || statusStyles.pending}>{order.status}</span>
+                        <span className={`badge ${ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES.pending}`}>
+                          {ORDER_STATUS_LABELS[order.status] || order.status}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -130,13 +130,13 @@ export function Dashboard() {
             {/* Quick actions + cart preview */}
             <div className="space-y-6">
               <div className="card p-6">
-                <h2 className="text-lg font-bold text-slate-900 mb-4">Quick Actions</h2>
+                <h2 className="text-lg font-bold text-slate-900 mb-4">{sq.dashboard.quickActions}</h2>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { to: '/products', icon: '🛍️', label: 'Browse' },
-                    { to: '/cart', icon: '🛒', label: 'Cart' },
-                    { to: '/checkout', icon: '💳', label: 'Checkout' },
-                    { to: '/orders', icon: '📋', label: 'Orders' },
+                    { to: '/products', icon: '🛍️', label: sq.dashboard.browse },
+                    { to: '/cart', icon: '🛒', label: sq.nav.cart },
+                    { to: '/checkout', icon: '💳', label: 'Pagesa' },
+                    { to: '/orders', icon: '📋', label: sq.nav.orders },
                   ].map(({ to, icon, label }) => (
                     <Link key={to} to={to} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-slate-50 hover:bg-brand-50 hover:text-brand-700 transition-all text-center group">
                       <span className="text-2xl group-hover:scale-110 transition-transform">{icon}</span>
@@ -147,13 +147,13 @@ export function Dashboard() {
               </div>
 
               <div className="card p-6 bg-gradient-to-br from-brand-600 to-indigo-700 text-white">
-                <h2 className="font-bold mb-2">Your Cart</h2>
-                <p className="text-indigo-100 text-sm">{validCartItems.length} item{validCartItems.length !== 1 ? 's' : ''} · ${cartTotal.toFixed(2)}</p>
+                <h2 className="font-bold mb-2">{sq.dashboard.yourCart}</h2>
+                <p className="text-indigo-100 text-sm">{cartCount} {cartCount === 1 ? sq.common.item : sq.common.itemsPlural} · ${cartTotal.toFixed(2)}</p>
                 {validCartItems.slice(0, 2).map(item => (
                   <p key={item.productId} className="text-xs text-indigo-200 mt-2 truncate">{item.product.name} × {item.quantity}</p>
                 ))}
                 <Link to="/cart" className="btn bg-white text-brand-700 w-full mt-4 py-2.5 text-sm font-bold hover:bg-indigo-50">
-                  View Cart
+                  {sq.dashboard.viewCart}
                 </Link>
               </div>
             </div>
@@ -162,13 +162,13 @@ export function Dashboard() {
           {/* Activity + featured */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="card p-6">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">Store Activity</h2>
+              <h2 className="text-lg font-bold text-slate-900 mb-4">{sq.dashboard.storeActivity}</h2>
               <div className="space-y-4">
                 {[
-                  { icon: '✅', text: 'Secure checkout enabled', time: 'Always active' },
-                  { icon: '🚚', text: 'Free shipping on orders $100+', time: 'Promotion' },
-                  { icon: '🏷️', text: `${totalProducts} products in catalog`, time: 'Live now' },
-                  { icon: '⭐', text: 'Top rated: Electronics', time: 'Trending' },
+                  { icon: '✅', text: sq.dashboard.activity1, time: sq.dashboard.activity1time },
+                  { icon: '🚚', text: sq.dashboard.activity2, time: sq.dashboard.activity2time },
+                  { icon: '🏷️', text: sq.dashboard.activity3(totalProducts), time: sq.dashboard.activity3time },
+                  { icon: '⭐', text: sq.dashboard.activity4, time: sq.dashboard.activity4time },
                 ].map((item, i) => (
                   <div key={i} className="flex gap-3 items-start">
                     <span className="text-lg">{item.icon}</span>
@@ -183,8 +183,8 @@ export function Dashboard() {
 
             <div className="lg:col-span-2">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-slate-900">Recommended for You</h2>
-                <Link to="/products" className="text-sm font-semibold text-brand-600">See all →</Link>
+                <h2 className="text-lg font-bold text-slate-900">{sq.dashboard.recommended}</h2>
+                <Link to="/products" className="text-sm font-semibold text-brand-600">{sq.dashboard.seeAll}</Link>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {featured.map(product => (

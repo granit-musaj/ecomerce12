@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth';
 import { CartItem } from '../components/CartItem';
 import { ShopLayout } from '../components/ShopLayout';
 import { Footer } from '../components/Footer';
+import { sq } from '../constants/sq';
 
 function CartSkeleton() {
   return (
@@ -24,7 +25,7 @@ function CartSkeleton() {
 }
 
 export function Cart() {
-  const { cartItems, loading, initialized } = useCart();
+  const { cartItems, cartCount, loading, initialized } = useCart();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
@@ -33,31 +34,17 @@ export function Cart() {
   const shipping = subtotal > 0 ? 10 : 0;
   const tax = subtotal * 0.1;
   const total = subtotal + shipping + tax;
-  const isLoading = authLoading || (user && !initialized) || (user && loading && validItems.length === 0);
-
-  if (!authLoading && !user) {
-    return (
-      <div className="animate-fade-in">
-        <div className="empty-state page-container my-16">
-          <span className="text-5xl mb-4">🛒</span>
-          <h2 className="text-2xl font-bold text-slate-900">Sign in to view your cart</h2>
-          <p className="text-slate-500 mt-2 mb-6">Your saved items will appear here</p>
-          <Link to="/login" className="btn-primary">Login</Link>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
+  const isLoading = authLoading || (!initialized && loading) || (loading && validItems.length === 0);
 
   return (
     <div className="animate-fade-in">
       <ShopLayout
-        title="Shopping Cart"
-        subtitle={isLoading ? 'Loading your items...' : `${validItems.length} item${validItems.length !== 1 ? 's' : ''} ready for checkout`}
+        title={sq.cart.title}
+        subtitle={isLoading ? sq.cart.loadingItems : sq.cart.readyCheckout(cartCount)}
         stats={[
-          { label: 'Items', value: validItems.length, color: 'bg-brand-500' },
-          { label: 'Subtotal', value: `$${subtotal.toFixed(2)}`, color: 'bg-violet-500' },
-          { label: 'Total', value: `$${total.toFixed(2)}`, color: 'bg-emerald-500' },
+          { label: sq.common.items, value: cartCount, color: 'bg-brand-500' },
+          { label: sq.common.subtotal, value: `$${subtotal.toFixed(2)}`, color: 'bg-violet-500' },
+          { label: sq.common.total, value: `$${total.toFixed(2)}`, color: 'bg-emerald-500' },
         ]}
       >
         {isLoading ? (
@@ -65,9 +52,9 @@ export function Cart() {
         ) : validItems.length === 0 ? (
           <div className="empty-state">
             <span className="text-5xl mb-4">🛍️</span>
-            <h2 className="text-xl font-bold text-slate-900">Your cart is empty</h2>
-            <p className="text-slate-500 mt-2 mb-6">Add some products to get started</p>
-            <Link to="/products" className="btn-primary">Continue Shopping</Link>
+            <h2 className="text-xl font-bold text-slate-900">{sq.cart.empty}</h2>
+            <p className="text-slate-500 mt-2 mb-6">{sq.cart.emptySub}</p>
+            <Link to="/products" className="btn-primary">{sq.common.continueShopping}</Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -77,30 +64,35 @@ export function Cart() {
               ))}
             </div>
             <div className="summary-card lg:sticky lg:top-24">
-              <h2 className="text-xl font-bold text-slate-900 mb-6">Order Summary</h2>
+              <h2 className="text-xl font-bold text-slate-900 mb-6">{sq.cart.orderSummary}</h2>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between text-slate-600">
-                  <span>Subtotal</span>
+                  <span>{sq.common.subtotal}</span>
                   <span className="font-semibold text-slate-900">${subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Shipping</span>
+                  <span>{sq.common.shipping}</span>
                   <span className="font-semibold text-slate-900">${shipping.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Tax (10%)</span>
+                  <span>{sq.common.tax}</span>
                   <span className="font-semibold text-slate-900">${tax.toFixed(2)}</span>
                 </div>
               </div>
               <div className="flex justify-between items-center mt-6 pt-6 border-t border-slate-200">
-                <span className="text-lg font-bold text-slate-900">Total</span>
+                <span className="text-lg font-bold text-slate-900">{sq.common.total}</span>
                 <span className="text-2xl font-extrabold text-brand-600">${total.toFixed(2)}</span>
               </div>
               <button onClick={() => navigate('/checkout')} className="btn-accent w-full py-3.5 mt-6">
-                Proceed to Checkout
+                {sq.cart.proceedCheckout}
               </button>
+              {!user && (
+                <p className="text-xs text-slate-500 mt-3">
+                  Për të vazhduar me pagesën duhet të hyni/ regjistroheni.
+                </p>
+              )}
               <Link to="/products" className="btn-secondary w-full py-3.5 mt-3 block text-center">
-                Continue Shopping
+                {sq.common.continueShopping}
               </Link>
             </div>
           </div>
