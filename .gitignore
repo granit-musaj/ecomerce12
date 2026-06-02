@@ -28,3 +28,4 @@ coverage/
 .cache/
 
 .vercel
+.run/
